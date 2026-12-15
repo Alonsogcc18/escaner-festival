@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Escáner · Festival Navideño G Satélite</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#01443c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--g:#01443c;--gd:#012b26;--c:#e95e5b;--ok:#0f8a5f;--bad:#c8352f;--warn:#d9902a;--ink:#0d2b27;--soft:#eef4f3;--mute:#5d7672}
+*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}
+body{font:16px/1.45 Manrope,system-ui,sans-serif;color:var(--ink);background:var(--soft);min-height:100vh}
+button{font:inherit;cursor:pointer;border:0}
+input{font:inherit;font-size:17px}
+.hide{display:none!important}
+h1,h2,.serif{font-family:Fraunces,Georgia,serif;font-weight:600;letter-spacing:-.01em}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;border-radius:16px;padding:0 20px;font-weight:800;font-size:17px;width:100%}
+.b1{background:var(--g);color:#fff}.b2{background:#fff;color:var(--g);border:2px solid #cfe0dd}.b3{background:transparent;color:var(--mute);font-weight:700;min-height:44px}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.5}
+</style>
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<style>
+#login{min-height:100vh;background:radial-gradient(120% 60% at 50% 0,#0a5a4f,var(--g) 50%,var(--gd));color:#fff;display:flex;flex-direction:column;justify-content:center;padding:32px 22px}
+#login .k{font-weight:800;font-size:13px;letter-spacing:.1em;color:#f3a19f}
+#login h1{font-size:44px;line-height:1.02;margin:8px 0 6px}
+#login p{color:#cfe5e1;margin-bottom:28px}
+#login label{display:block;font-weight:700;font-size:14px;margin:16px 0 6px;color:#d9ece9}
+#login input{width:100%;height:56px;border-radius:14px;border:0;padding:0 16px;font-size:18px;color:var(--ink)}
+#login .btn{margin-top:24px;background:var(--c);color:#fff}
+#lerr{color:#ffd0ce;font-weight:700;margin-top:12px;min-height:22px}
+</style>
+<section id="login">
+  <div class="k">G SATÉLITE · STAFF</div>
+  <h1>Festival<br>Navideño</h1>
+  <p>Escáner de boletos para la entrada.</p>
+  <form id="lform">
+    <label for="staff">Tu nombre o puerta</label>
+    <input id="staff" autocomplete="off" placeholder="Ej. Ana · Puerta principal" required>
+    <label for="pin">PIN del staff</label>
+    <input id="pin" inputmode="numeric" type="password" autocomplete="off" required>
+    <button class="btn" id="lbtn">Entrar</button>
+    <div id="lerr"></div>
+  </form>
+</section>
+
+<!-- ===== APP ===== -->
+<style>
+#app{min-height:100vh;padding-bottom:96px}
+.top{background:var(--g);color:#fff;padding:14px 18px 18px;position:sticky;top:0;z-index:5}
+.tr{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tr b{font-family:Fraunces,serif;font-size:21px;font-weight:600}
+.who{font-size:13px;color:#cfe5e1;text-align:right}
+.days{display:flex;gap:8px;margin-top:12px}
+.days button{flex:1;height:44px;border-radius:12px;background:#0d5a50;color:#cfe5e1;font-weight:800}
+.days button.on{background:#fff;color:var(--g)}
+.days button:disabled{opacity:1}
+.mode{font-size:12px;color:#f3c0be;margin-top:8px;font-weight:700}
+.count{display:flex;align-items:baseline;gap:8px;margin-top:12px}
+.count strong{font-family:Fraunces,serif;font-size:36px;line-height:1}
+.count span{color:#cfe5e1;font-size:14px}
+.bar{height:8px;border-radius:9px;background:#0d5a50;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c);width:0;transition:width .4s}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;display:flex;border-top:1px solid #dbe6e4;padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:6}
+.tabs button{flex:1;background:none;height:56px;border-radius:12px;font-weight:800;color:var(--mute);font-size:15px}
+.tabs button.on{background:var(--soft);color:var(--g)}
+main{padding:18px}
+</style>
+<section id="app" class="hide">
+  <header class="top">
+    <div class="tr"><b>Festival Navideño</b><div class="who"><span id="whoName"></span><br><button id="logout" style="background:none;color:#f3c0be;font-weight:700;font-size:13px;padding:0">Salir</button></div></div>
+    <div class="days"><button data-d="SAB">Sábado 19</button><button data-d="DOM">Domingo 20</button></div>
+    <div class="mode" id="mode"></div>
+    <div class="count"><strong id="cHoy">–</strong><span id="cTxt">personas han entrado hoy</span></div>
+    <div class="bar"><i id="cBar"></i></div>
+  </header>
+
+  <!-- Escanear -->
+  <style>
+  .cam{position:relative;aspect-ratio:1;border-radius:24px;overflow:hidden;background:#0b211e;display:grid;place-items:center;color:#cfe5e1;text-align:center}
+  .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .cam .frame{position:absolute;inset:16%;border:4px solid #fff;border-radius:22px;box-shadow:0 0 0 999px #0006;pointer-events:none}
+  .cam .msg{padding:24px;font-weight:700;position:relative}
+  .row2{display:grid;gap:10px;margin-top:14px}
+  .hint{font-size:14px;color:var(--mute);margin-top:12px;text-align:center}
+  </style>
+  <main id="tScan">
+    <div class="cam" id="cam"><div class="msg" id="camMsg">Toca <b>Activar cámara</b> y apunta al código QR del boleto.</div></div>
+    <div class="row2">
+      <button class="btn b1" id="camBtn">Activar cámara</button>
+      <label class="btn b2" for="photo">Tomar foto del QR</label>
+      <input id="photo" type="file" accept="image/*" capture="environment" class="hide">
+    </div>
+    <p class="hint">¿No se lee el código? Usa <b>Buscar</b> y escribe el nombre o el folio (ej. GSN-010).</p>
+  </main>
+
+  <!-- Buscar -->
+  <style>
+  .search{width:100%;height:56px;border-radius:14px;border:2px solid #cfe0dd;padding:0 16px;background:#fff}
+  .list{margin-top:14px;display:grid;gap:8px}
+  .it{background:#fff;border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;text-align:left;width:100%;color:var(--ink)}
+  .it b{font-size:17px}
+  .it small{color:var(--mute);font-weight:700}
+  .pill{font-weight:800;font-size:14px;border-radius:30px;padding:6px 12px;background:var(--soft);color:var(--g);white-space:nowrap}
+  .pill.full{background:#fde3e2;color:var(--bad)}
+  .pill.ok{background:#dff3ea;color:var(--ok)}
+  .tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;border-radius:6px;padding:2px 6px;margin-left:6px;vertical-align:2px;background:#fbe6c8;color:#8a5a12}
+  </style>
+  <main id="tFind" class="hide">
+    <input class="search" id="q" placeholder="Nombre o folio…" autocomplete="off">
+    <div class="list" id="res"></div>
+  </main>
+
+  <!-- Panel -->
+  <style>
+  .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .kpi{background:#fff;border-radius:18px;padding:16px}
+  .kpi strong{display:block;font-family:Fraunces,serif;font-size:34px;line-height:1.1;color:var(--g)}
+  .kpi span{font-size:13px;font-weight:700;color:var(--mute)}
+  h2{font-size:22px;margin:26px 0 10px}
+  .log{background:#fff;border-radius:18px;overflow:hidden}
+  .log div{display:grid;grid-template-columns:54px 1fr auto;gap:10px;padding:12px 14px;border-bottom:1px solid #edf2f1;font-size:15px}
+  .log div:last-child{border:0}
+  .log time{font-weight:800;color:var(--g)}
+  .log em{font-style:normal;color:var(--mute);font-size:13px;display:block}
+  .test{background:#fff7ea;border:2px dashed #e9c58d;border-radius:18px;padding:16px;margin-top:26px}
+  .test p{font-size:14px;color:#7a5a20;margin:4px 0 12px}
+  </style>
+  <main id="tPanel" class="hide">
+    <div class="kpis">
+      <div class="kpi"><strong id="kSab">–</strong><span>entraron el sábado</span></div>
+      <div class="kpi"><strong id="kDom">–</strong><span>entraron el domingo</span></div>
+      <div class="kpi"><strong id="kBol">–</strong><span>boletos vendidos (por día)</span></div>
+      <div class="kpi"><strong id="kFam">–</strong><span>familias que ya llegaron hoy</span></div>
+    </div>
+    <h2>Últimos movimientos</h2>
+    <div class="log" id="recent"></div>
+    <h2>Todos los pases · <span id="pDay"></span></h2>
+    <div class="list" id="all"></div>
+    <div class="test">
+      <b>Boletos de prueba</b>
+      <p>Pon en cero las entradas de los boletos PRB-001 a PRB-003 para volver a ensayar. No afecta a los boletos reales.</p>
+      <button class="btn b2" id="rst">Reiniciar boletos de prueba</button>
+    </div>
+    <button class="btn b3" id="refresh" style="margin-top:12px">Actualizar</button>
+  </main>
+
+  <nav class="tabs">
+    <button data-t="tScan" class="on">Escanear</button>
+    <button data-t="tFind">Buscar</button>
+    <button data-t="tPanel">Panel</button>
+  </nav>
+</section>
+
+<!-- ===== RESULTADO ===== -->
+<style>
+#sheet{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;color:#fff;padding:22px 20px calc(20px + env(safe-area-inset-bottom));overflow:auto}
+#sheet.ok{background:var(--ok)}#sheet.bad{background:var(--bad)}#sheet.warn{background:var(--g)}#sheet.load{background:var(--gd)}
+.st{font-weight:800;font-size:15px;letter-spacing:.06em;opacity:.9}
+.big{font-family:Fraunces,serif;font-weight:600;font-size:40px;line-height:1.05;margin:10px 0 6px}
+.sub{font-weight:700;opacity:.9}
+.chip{align-self:flex-start;display:inline-block;background:#ffffff26;border-radius:30px;padding:5px 12px;font-weight:800;font-size:13px;margin:10px 6px 0 0}
+.chip.pr{background:#fbe6c8;color:#8a5a12}
+.meter{margin-top:22px;background:#ffffff1f;border-radius:20px;padding:16px}
+.meter b{font-family:Fraunces,serif;font-size:30px}
+.seats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.seats i{width:26px;height:26px;border-radius:50%;border:3px solid #fff}
+.seats i.u{background:#fff}
+.step{display:flex;align-items:center;justify-content:center;gap:18px;margin:22px 0 8px}
+.step button{width:64px;height:64px;border-radius:50%;background:#ffffff2e;color:#fff;font-size:32px;font-weight:800}
+.step output{font-family:Fraunces,serif;font-size:56px;min-width:70px;text-align:center}
+.steplbl{text-align:center;font-weight:700;opacity:.9}
+.hist{margin-top:18px;font-size:14px}
+.hist div{padding:6px 0;border-top:1px solid #ffffff33}
+.acts{margin-top:auto;padding-top:22px;display:grid;gap:10px}
+.go{background:#fff;color:var(--ink)}
+.ghost{background:#ffffff26;color:#fff}
+.mark{width:84px;height:84px;border-radius:50%;background:#fff;display:grid;place-items:center;margin-top:8px}
+.mark svg{width:46px;height:46px}
+.fix{margin-top:14px;background:#00000026;border-radius:16px;padding:14px}
+.fix p{font-size:14px;margin-bottom:10px}
+</style>
+<section id="sheet" class="hide" aria-live="polite"></section>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = { get(k){ try{ return localStorage.getItem(k) }catch(e){ return null } }, set(k,v){ try{ localStorage.setItem(k,v) }catch(e){} }, del(k){ try{ localStorage.removeItem(k) }catch(e){} } };
+const API = 'https://script.google.com/macros/s/AKfycbwA-4eG9cjQACtlavn2o64Tcmh8avjoVKV0se9CGPIlXyuNpkj0RG8eg2jzwUdx8fpGUg/exec';
+const run = async (fn, ...a) => {
+  let r;
+  try { r = await fetch(API + '?api=' + fn + '&args=' + encodeURIComponent(JSON.stringify(a)) + '&t=' + Date.now(), { redirect: 'follow' }); }
+  catch (e) { throw new Error('Sin conexión'); }
+  const j = await r.json().catch(() => ({ ok: false, error: 'Respuesta inválida del servidor' }));
+  if (!j.ok) throw new Error(j.error || 'Error');
+  return j.data;
+};
+
+let S = { pin: '', staff: '', day: 'SAB', eventDay: null, cur: null, busy: false };
+const ICON_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="#0f8a5f" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const ICON_NO = '<svg viewBox="0 0 24 24" fill="none" stroke="#c8352f" stroke-width="3.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+function buzz(ok){ try{ navigator.vibrate && navigator.vibrate(ok ? 80 : [120,80,120]) }catch(e){} }
+
+// ---------- login ----------
+$('#staff').value = store.get('gs_staff') || '';
+$('#lform').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('#lerr').textContent = ''; $('#lbtn').disabled = true; $('#lbtn').textContent = 'Entrando…';
+  try {
+    const r = await run('login', $('#pin').value);
+    S.pin = $('#pin').value; S.staff = $('#staff').value.trim();
+    store.set('gs_staff', S.staff); store.set('gs_pin', S.pin);
+    start(r);
+  } catch (err) { $('#lerr').textContent = err.message.includes('PIN') ? 'PIN incorrecto' : 'Sin conexión, intenta de nuevo'; }
+  $('#lbtn').disabled = false; $('#lbtn').textContent = 'Entrar';
+});
+function start(r){
+  S.eventDay = r.eventDay;
+  S.day = r.eventDay || store.get('gs_day') || 'SAB';
+  $('#login').classList.add('hide'); $('#app').classList.remove('hide');
+  $('#whoName').textContent = S.staff;
+  paintDays(); refreshStats();
+}
+$('#logout').addEventListener('click', () => { store.del('gs_pin'); stopCam(); location.reload(); });
+
+// ---------- día ----------
+function paintDays(){
+  document.querySelectorAll('.days button').forEach(b => { b.classList.toggle('on', b.dataset.d === S.day); b.disabled = !!S.eventDay; });
+  $('#mode').textContent = S.eventDay ? '' : 'Modo ensayo: hoy no es día del festival. Elige el día que quieres simular.';
+}
+document.querySelectorAll('.days button').forEach(b => b.addEventListener('click', () => { if (S.eventDay) return; S.day = b.dataset.d; store.set('gs_day', S.day); paintDays(); refreshStats(); }));
+
+// ---------- tabs ----------
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+  ['tScan','tFind','tPanel'].forEach(id => $('#'+id).classList.toggle('hide', id !== b.dataset.t));
+  if (b.dataset.t !== 'tScan') stopCam();
+  if (b.dataset.t === 'tPanel') refreshStats();
+  if (b.dataset.t === 'tFind') { $('#q').focus(); doSearch(); }
+}));
+
+// ---------- estadísticas ----------
+async function refreshStats(){
+  try {
+    const s = await run('stats', S.pin, S.day);
+    if (s.eventDay && s.eventDay !== S.day) { S.eventDay = s.eventDay; S.day = s.eventDay; paintDays(); }
+    $('#cHoy').textContent = s.hoy;
+    $('#cTxt').textContent = 'de ' + s.boletos + ' han entrado · ' + s.dayLabel;
+    $('#cBar').style.width = (s.boletos ? Math.min(100, 100 * s.hoy / s.boletos) : 0) + '%';
+    $('#kSab').textContent = s.SAB; $('#kDom').textContent = s.DOM; $('#kBol').textContent = s.boletos; $('#kFam').textContent = s.familiasHoy + ' / ' + s.pases;
+    $('#pDay').textContent = s.dayLabel;
+    $('#recent').innerHTML = s.recientes.length ? s.recientes.map(r => `<div><time>${esc(r.hora)}</time><span>${esc(r.nombre)}<em>${esc(r.accion)} · ${esc(r.dia)}${r.quien ? ' · ' + esc(r.quien) : ''}</em></span><b>${r.personas > 0 ? '+' : ''}${esc(r.personas)}</b></div>`).join('') : '<div><span></span><span style="color:var(--mute)">Aún no hay entradas registradas.</span></div>';
+    $('#all').innerHTML = s.lista.map(itemHTML).join('');
+  } catch (e) { if (String(e.message).includes('PIN')) location.reload(); }
+}
+
+function itemHTML(p){
+  const cls = p.quedan === 0 ? 'full' : (p.usados > 0 ? 'ok' : '');
+  return `<button class="it" data-tok="${esc(p.token)}"><b>${esc(p.nombre)}${p.prueba ? '<span class="tag">PRUEBA</span>' : ''}</b><span class="pill ${cls}">${esc(p.usados)} / ${esc(p.boletos)}</span><small>${esc(p.folio)}${p.nota ? ' · ' + esc(p.nota) : ''}</small><small>${p.quedan === 0 ? 'completo' : 'quedan ' + esc(p.quedan)}</small></button>`;
+}
+['#res','#all'].forEach(sel => $(sel).addEventListener('click', e => { const b = e.target.closest('.it'); if (b) openCode(b.dataset.tok); }));
+
+// ---------- buscar ----------
+let qt;
+$('#q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(doSearch, 250); });
+async function doSearch(){
+  const q = $('#q').value;
+  try {
+    const r = await run('search', S.pin, q, S.day);
+    $('#res').innerHTML = r.length ? r.map(itemHTML).join('') : '<p class="hint">Sin resultados.</p>';
+  } catch (e) { $('#res').innerHTML = '<p class="hint">Sin conexión, intenta de nuevo.</p>'; }
+}
+
+// ---------- cámara ----------
+let stream = null, raf = 0, cvs = document.createElement('canvas'), ctx = cvs.getContext('2d', { willReadFrequently: true });
+$('#camBtn').addEventListener('click', () => stream ? stopCam() : startCam());
+async function startCam(){
+  $('#camMsg').textContent = 'Abriendo cámara…';
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false });
+  } catch (e) {
+    stream = null;
+    $('#camMsg').innerHTML = 'La cámara en vivo no está disponible en este navegador.<br><br>Usa <b>Tomar foto del QR</b>: funciona igual.';
+    return;
+  }
+  const v = document.createElement('video'); v.setAttribute('playsinline', ''); v.muted = true; v.srcObject = stream;
+  $('#cam').innerHTML = ''; $('#cam').append(v); const f = document.createElement('div'); f.className = 'frame'; $('#cam').append(f);
+  await v.play().catch(() => {});
+  $('#camBtn').textContent = 'Detener cámara';
+  const tick = () => {
+    if (!stream) return;
+    if (v.readyState >= 2 && !S.busy) {
+      const w = 480, h = Math.round(w * v.videoHeight / v.videoWidth) || 480;
+      cvs.width = w; cvs.height = h; ctx.drawImage(v, 0, 0, w, h);
+      const code = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+      if (code && code.data && !(code.data === S.last && Date.now() - S.lastT < 4000)) { S.last = code.data; openCode(code.data); }
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function stopCam(){
+  cancelAnimationFrame(raf);
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  $('#cam').innerHTML = '<div class="msg" id="camMsg">Toca <b>Activar cámara</b> y apunta al código QR del boleto.</div>';
+  $('#camBtn').textContent = 'Activar cámara';
+}
+
+// ---------- foto ----------
+$('#photo').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  showLoad('Leyendo código…');
+  try {
+    const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(file); });
+    let found = null;
+    for (const max of [1000, 1600, 700]) {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const w = Math.round(img.width * k), h = Math.round(img.height * k);
+      cvs.width = w; cvs.height = h; ctx.drawImage(img, 0, 0, w, h);
+      const c = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'attemptBoth' });
+      if (c && c.data) { found = c.data; break; }
+    }
+    if (found) openCode(found);
+    else showSheet('bad', `<div class="mark">${ICON_NO}</div><div class="big">No se pudo leer</div><p class="sub">Toma la foto más de cerca, con buena luz y el código completo. También puedes buscar por nombre.</p>`, [['Intentar de nuevo', 'go', closeSheet]]);
+  } catch (err) { showSheet('bad', `<div class="big">No se pudo abrir la foto</div>`, [['Cerrar', 'go', closeSheet]]); }
+});
+
+// ---------- resultado ----------
+function showLoad(t){ S.busy = true; showSheet('load', `<div class="big" style="margin-top:30vh;text-align:center">${esc(t)}</div>`, []); }
+function showSheet(kind, html, actions){
+  const el = $('#sheet'); el.className = kind; S.busy = true;
+  el.innerHTML = html + '<div class="acts">' + actions.map((a, i) => `<button class="btn ${a[1]}" data-a="${i}">${a[0]}</button>`).join('') + '</div>';
+  el.querySelectorAll('[data-a]').forEach(b => b.addEventListener('click', () => actions[+b.dataset.a][2]()));
+}
+function closeSheet(){ $('#sheet').className = 'hide'; $('#sheet').innerHTML = ''; S.cur = null; S.lastT = Date.now(); setTimeout(() => { S.busy = false; }, 700); refreshStats(); }
+
+async function openCode(code){
+  if (S.busy && S.cur) return;
+  S.busy = true; buzz(true);
+  showLoad('Verificando…');
+  try {
+    const p = await run('lookup', S.pin, code, S.day);
+    if (!p.found) { buzz(false); return showSheet('bad', `<div class="st">CÓDIGO NO VÁLIDO</div><div class="mark">${ICON_NO}</div><div class="big">Este código no es un boleto del festival</div><p class="sub">No dejar pasar. Si la persona insiste, búsquenla por nombre en la pestaña Buscar.</p>`, [['Escanear otro', 'go', closeSheet]]); }
+    showPass(p);
+  } catch (e) { showSheet('bad', `<div class="big">Sin conexión</div><p class="sub">${esc(e.message)}</p>`, [['Cerrar', 'go', closeSheet]]); }
+}
+
+function seats(p){ let h = ''; for (let i = 0; i < p.boletos; i++) h += `<i class="${i < p.usados ? 'u' : ''}"></i>`; return `<div class="seats">${h}</div>`; }
+function hist(p){ return p.historial && p.historial.length ? '<div class="hist">' + p.historial.map(h => `<div>${esc(h.hora)} · ${h.personas > 0 ? 'entraron ' + esc(h.personas) : 'corrección ' + esc(h.personas)}${h.quien ? ' · ' + esc(h.quien) : ''}</div>`).join('') + '</div>' : ''; }
+function headHTML(p, state){
+  return `<div class="st">${esc(state)}</div><div class="big">${esc(p.nombre)}</div><div class="sub">${esc(p.folio)} · ${esc(p.dayLabel)}</div>`
+    + (p.prueba ? '<span class="chip pr">BOLETO DE PRUEBA</span>' : '') + (p.nota && !p.prueba ? `<span class="chip">${esc(p.nota)}</span>` : '');
+}
+
+function showPass(p){
+  S.cur = p;
+  if (p.quedan <= 0) {
+    buzz(false);
+    return showSheet('bad', headHTML(p, 'YA SE USÓ HOY') + `<div class="meter"><b>${esc(p.usados)} de ${esc(p.boletos)}</b> ya entraron hoy${seats(p)}</div>${hist(p)}<p class="sub" style="margin-top:14px">Todas las entradas de hoy de este pase ya se usaron. No dejar pasar con este código.</p>`,
+      [['Escanear otro', 'go', closeSheet], ['Corregir un error', 'ghost', () => showFix(p)]]);
+  }
+  let n = p.quedan;
+  const render = () => showSheet('warn', headHTML(p, p.usados ? 'PASE VÁLIDO · YA ENTRARON ' + p.usados : 'PASE VÁLIDO')
+    + `<div class="meter"><b>Quedan ${esc(p.quedan)}</b> de ${esc(p.boletos)} entradas hoy${seats(p)}</div>`
+    + `<div class="step"><button data-s="-1" aria-label="Menos">−</button><output>${n}</output><button data-s="1" aria-label="Más">+</button></div><div class="steplbl">¿Cuántas personas entran ahora?</div>${hist(p)}`,
+    [[`Registrar entrada de ${n}`, 'go', () => doCheckin(p, n)], ['Cancelar', 'ghost', closeSheet]]);
+  render();
+  const bind = () => $('#sheet').querySelectorAll('[data-s]').forEach(b => b.addEventListener('click', () => { n = Math.max(1, Math.min(p.quedan, n + +b.dataset.s)); render(); bind(); }));
+  bind();
+}
+
+async function doCheckin(p, n){
+  const btn = $('#sheet [data-a="0"]'); if (btn) { btn.disabled = true; btn.textContent = 'Registrando…'; }
+  try {
+    const r = await run('checkin', S.pin, p.token, S.day, n, S.staff);
+    if (!r.ok) { buzz(false); S.cur = r; return showSheet('bad', headHTML(r, 'NO SE REGISTRÓ') + `<p class="sub" style="margin-top:16px">${esc(r.msg)}</p><div class="meter"><b>${esc(r.usados)} de ${esc(r.boletos)}</b> ya entraron hoy${seats(r)}</div>${hist(r)}`, [['Volver a intentar', 'go', () => showPass(r)], ['Cerrar', 'ghost', closeSheet]]); }
+    buzz(true);
+    showSheet('ok', `<div class="mark">${ICON_OK}</div><div class="st" style="margin-top:14px">ENTRADA REGISTRADA</div><div class="big">Pasan ${esc(r.registrados)} ${r.registrados == 1 ? 'persona' : 'personas'}</div><div class="sub">${esc(r.nombre)} · ${esc(r.folio)}</div>${r.prueba ? '<span class="chip pr">BOLETO DE PRUEBA</span>' : ''}<div class="meter"><b>${r.quedan ? 'Quedan ' + esc(r.quedan) : 'Pase completo'}</b> ${r.quedan ? 'entradas para hoy' : 'por hoy'}${seats(r)}</div>`,
+      [['Escanear siguiente', 'go', closeSheet]]);
+    setTimeout(() => { if ($('#sheet').className === 'ok') closeSheet(); }, 6000);
+  } catch (e) { showSheet('bad', `<div class="big">No se registró</div><p class="sub">${esc(e.message)}. Intenta de nuevo.</p>`, [['Reintentar', 'go', () => doCheckin(p, n)], ['Cerrar', 'ghost', closeSheet]]); }
+}
+
+function showFix(p){
+  showSheet('warn', headHTML(p, 'CORREGIR ENTRADAS') + `<div class="meter"><b>${esc(p.usados)} de ${esc(p.boletos)}</b> registradas hoy${seats(p)}</div><div class="fix"><p>Usa esto solo si se registró a alguien por error (por ejemplo, se marcó de más). Se resta 1 entrada y queda anotado en el registro.</p></div>`,
+    [['Restar 1 entrada', 'go', async () => {
+      try { const r = await run('undo', S.pin, p.token, S.day, 1, S.staff); showPass(r); } catch (e) { showSheet('bad', `<div class="big">No se pudo corregir</div>`, [['Cerrar', 'go', closeSheet]]); }
+    }], ['Cancelar', 'ghost', closeSheet]]);
+}
+
+// ---------- prueba ----------
+$('#rst').addEventListener('click', () => showSheet('warn', `<div class="st">BOLETOS DE PRUEBA</div><div class="big">¿Reiniciar los boletos de prueba?</div><p class="sub">PRB-001, PRB-002 y PRB-003 vuelven a tener todas sus entradas. Los boletos reales no se tocan.</p>`,
+  [['Sí, reiniciar', 'go', async () => { try { await run('resetTests', S.pin, S.staff); } catch (e) {} closeSheet(); }], ['Cancelar', 'ghost', closeSheet]]));
+$('#refresh').addEventListener('click', refreshStats);
+setInterval(() => { if (!$('#app').classList.contains('hide') && !S.busy) refreshStats(); }, 30000);
+
+// ---------- sesión guardada ----------
+const savedPin = store.get('gs_pin');
+if (savedPin) { run('login', savedPin).then(r => { S.pin = savedPin; S.staff = store.get('gs_staff') || ''; start(r); }).catch(() => store.del('gs_pin')); }
+}
+</script>
+</body>
+</html>
